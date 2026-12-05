@@ -1,8 +1,44 @@
 import pandas as pd
 
 orders = pd.read_csv("data/olist_orders_dataset.csv")
-print(orders.shape)
+print(f"Dimensões da Tabela  {orders.shape}")
+
 orders.info()
-print(orders.isna().sum())
-print(orders.duplicated("order_id").sum())
-print(orders["order_status"].value_counts())
+
+print(f"Soma de NA  {orders.isna().sum()}")
+
+print(f"Soma de DPCLT order id  {orders.duplicated("order_id").sum()}")
+
+print(f"Cont. de Valores da Variável  {orders["order_status"].value_counts()}")
+
+entregues_sem_data = (
+    (orders["order_status"] == "delivered") & (orders["order_delivered_customer_date"].isna())
+    ).sum()
+print(f"Pedidos delivered sem data de entrega: {entregues_sem_data}")
+
+nao_entregues_com_data = (
+    (orders["order_status"] != "delivered") & (orders["order_delivered_customer_date"].notna())
+    ).sum()
+print(f"Pedidos not delivered com data de entrega: {nao_entregues_com_data}")
+
+colunas_data = [
+    "order_purchase_timestamp",
+    "order_approved_at",
+    "order_delivered_carrier_date",
+    "order_delivered_customer_date",
+    "order_estimated_delivery_date",
+]
+for col in colunas_data:    
+    nulos_antes = orders[col].isna().sum()
+    orders[col] = pd.to_datetime(orders[col], errors="coerce")
+    nulos_depois = orders[col].isna().sum()
+
+entregue_antes_da_compra = (
+    orders["order_delivered_customer_date"] < orders["order_purchase_timestamp"]
+    ).sum()
+print(f"Registros com data de entrega anterior à compra: {entregue_antes_da_compra}")
+
+entregue_antes_de_postado = (
+    orders["order_delivered_customer_date"] < orders["order_delivered_carrier_date"]
+    ).sum()
+print(f"Registros com data de entrega anterior à postagem: {entregue_antes_de_postado}")

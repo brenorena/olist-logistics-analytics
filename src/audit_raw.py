@@ -43,3 +43,13 @@ entregue_antes_de_postado = (
     orders["order_delivered_customer_date"] < orders["order_delivered_carrier_date"]
     ).sum()
 print(f"Registros com data de entrega anterior à postagem: {entregue_antes_de_postado}")
+
+print("\n--- AUDITORIA: REVIEWS ---")
+reviews = pd.read_csv("data/olist_order_reviews_dataset.csv")
+print(f"Dimensões da tabela: {reviews.shape}")
+
+reviews.info()
+
+print(f"Soma de DPCLT de review_id: {reviews.duplicated("review_id").sum()}")
+
+print(f"Soma de DPCLT de order_id: {reviews.duplicated("order_id").sum()}")

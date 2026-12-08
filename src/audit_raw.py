@@ -46,6 +46,7 @@ print(f"Registros com data de entrega anterior à postagem: {entregue_antes_de_p
 
 print("\n--- AUDITORIA: REVIEWS ---")
 reviews = pd.read_csv("data/olist_order_reviews_dataset.csv")
+
 print(f"Dimensões da tabela: {reviews.shape}")
 
 reviews.info()
@@ -53,3 +54,21 @@ reviews.info()
 print(f"Soma de DPCLT de review_id: {reviews.duplicated("review_id").sum()}")
 
 print(f"Soma de DPCLT de order_id: {reviews.duplicated("order_id").sum()}")
+
+print("\n--- AUDITORIA: ITEMS ---")
+items = pd.read_csv("data/olist_order_items_dataset.csv")
+
+print(f"Dimensões da tabela: {items.shape}")
+
+items.info()
+
+print(f"Soma de DPCLT de order_id em items: {items.duplicated("order_id").sum()}")
+
+print("\n--- AUDITORIA: PAYMENTS ---")
+payments = pd.read_csv("data/olist_order_payments_dataset.csv")
+
+print(f"Dimensões da tabela: {payments.shape}")
+
+payments.info()
+
+print(f"Soma de DPCLT de order_id em payments: {payments.duplicated("order_id").sum()}")

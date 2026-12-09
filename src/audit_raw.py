@@ -72,3 +72,66 @@ print(f"Dimensões da tabela: {payments.shape}")
 payments.info()
 
 print(f"Soma de DPCLT de order_id em payments: {payments.duplicated("order_id").sum()}")
+
+print("\n--- AGREGAÇÃO, MERGE E RECONCILIAÇÃO FINANCEIRA ---")
+
+items_aggr = items.groupby("order_id", as_index=False)[["price", "freight_value"]].sum()
+payments_aggr = payments.groupby("order_id", as_index=False)["payment_value"].sum()
+
+recon_merge_items = pd.merge(
+    orders,
+    items_aggr,
+    on="order_id",
+    how="left",
+    validate="1:1"
+)
+
+recon_merge_final = pd.merge(
+    recon_merge_items,
+    payments_aggr,
+    on="order_id",
+    how="left",
+    validate="1:1"
+)
+
+print(f"Linhas tabela recon_merge_items: {len(recon_merge_items)}")
+print(
+  f"Pedidos únicos tabela recon_merge_items: {recon_merge_items["order_id"].nunique()}"
+)
+print(f"Linhas tabela recon_merge_final:  {len(recon_merge_final)}")
+print(
+  f"Pedidos únicos tabela recon_merge_final: {recon_merge_final["order_id"].nunique()}"
+)
+
+assert len(recon_merge_final) == len(orders), \
+    "Erro: Divergência na contagem de pedidos em relação à base orders."
+
+print(f"Soma de nulos da coluna price: {recon_merge_final["price"].isna().sum()}")
+print(
+f"Soma de nulos da coluna payment_value: {recon_merge_final["payment_value"].isna().sum()}"
+)
+
+recon_nas = recon_merge_final[[
+    "price", 
+    "freight_value",
+    "payment_value",
+]].fillna(0)
+
+total_items = recon_nas[["price", "freight_value"]].sum(axis=1)
+recon_merge_final["diff_abs"] = (total_items - recon_nas["payment_value"]).abs()
+
+recon_order_divergence = (recon_merge_final["diff_abs"] > 0.01).sum()
+print(f"Contagem de pedidos com divergência: {recon_order_divergence}")
+
+price_notna = (recon_merge_final["price"].notna())
+payment_value_notna = (recon_merge_final["payment_value"].notna())
+
+real_divergence = recon_merge_final[
+    price_notna & payment_value_notna & (recon_merge_final["diff_abs"] > 0.01)
+]
+print(f"Divergencia real isolada: {len(real_divergence)}")
+
+price_isna = (recon_merge_final["price"].isna())
+orfans_status = recon_merge_final[price_isna]["order_status"].value_counts()
+
+print(f"Orfãos filtrados: {orfans_status}")

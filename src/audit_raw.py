@@ -1,5 +1,20 @@
 import pandas as pd
 
+
+def audit_basic_table(df, table_name, key_cols):
+    print(f"\n--- AUDITORIA: {table_name} ---")
+    print(f"Dimensões da tabela: {df.shape}")
+    nulls = df.isna().sum()
+    table_nulls = nulls[nulls > 0]
+    if table_nulls.empty:
+        print("Valores nulos: Nenhum")
+    else:
+        print(f"Valores nulos: \n{table_nulls}")
+    for col in key_cols: 
+        duplicates = df.duplicated(col).sum()
+        print(f"Duplicatas da {col}: {duplicates}")
+
+
 orders = pd.read_csv("data/olist_orders_dataset.csv")
 print(f"Dimensões da Tabela  {orders.shape}")
 

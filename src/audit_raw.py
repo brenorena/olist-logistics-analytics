@@ -58,20 +58,20 @@ print(f"Soma de DPCLT de order_id: {reviews.duplicated("order_id").sum()}")
 print("\n--- AUDITORIA: ITEMS ---")
 items = pd.read_csv("data/olist_order_items_dataset.csv")
 
-print(f"Dimensões da tabela: {items.shape}")
+print(f"Dimensões da tabela: \n{items.shape}")
 
 items.info()
 
-print(f"Soma de DPCLT de order_id em items: {items.duplicated("order_id").sum()}")
+print(f"Soma de DPCLT de order_id em items: \n{items.duplicated("order_id").sum()}")
 
 print("\n--- AUDITORIA: PAYMENTS ---")
 payments = pd.read_csv("data/olist_order_payments_dataset.csv")
 
-print(f"Dimensões da tabela: {payments.shape}")
+print(f"Dimensões da tabela: \n{payments.shape}")
 
 payments.info()
 
-print(f"Soma de DPCLT de order_id em payments: {payments.duplicated("order_id").sum()}")
+print(f"Soma de DPCLT de order_id em payments: \n{payments.duplicated("order_id").sum()}")
 
 print("\n--- AGREGAÇÃO, MERGE E RECONCILIAÇÃO FINANCEIRA ---")
 
@@ -96,19 +96,19 @@ recon_merge_final = pd.merge(
 
 print(f"Linhas tabela recon_merge_items: {len(recon_merge_items)}")
 print(
-  f"Pedidos únicos tabela recon_merge_items: {recon_merge_items["order_id"].nunique()}"
+  f"Pedidos únicos tabela recon_merge_items: \n{recon_merge_items["order_id"].nunique()}"
 )
 print(f"Linhas tabela recon_merge_final:  {len(recon_merge_final)}")
 print(
-  f"Pedidos únicos tabela recon_merge_final: {recon_merge_final["order_id"].nunique()}"
+  f"Pedidos únicos tabela recon_merge_final: \n{recon_merge_final["order_id"].nunique()}"
 )
 
 assert len(recon_merge_final) == len(orders), \
     "Erro: Divergência na contagem de pedidos em relação à base orders."
 
-print(f"Soma de nulos da coluna price: {recon_merge_final["price"].isna().sum()}")
+print(f"Soma de nulos da coluna price: \n{recon_merge_final["price"].isna().sum()}")
 print(
-f"Soma de nulos da coluna payment_value: {recon_merge_final["payment_value"].isna().sum()}"
+f"Soma de nulos da coluna payment_value: \n{recon_merge_final["payment_value"].isna().sum()}"
 )
 
 recon_nas = recon_merge_final[[
@@ -132,6 +132,37 @@ real_divergence = recon_merge_final[
 print(f"Divergencia real isolada: {len(real_divergence)}")
 
 price_isna = (recon_merge_final["price"].isna())
-orfans_status = recon_merge_final[price_isna]["order_status"].value_counts()
+orphans_status = recon_merge_final[price_isna]["order_status"].value_counts()
 
-print(f"Orfãos filtrados: {orfans_status}")
+print(f"Orfãos filtrados: {orphans_status}")
+
+print(f"Estatística das divergencia: \n{real_divergence["diff_abs"].describe()}")
+
+print(
+    f"Pedidos delivered divergências: \n{real_divergence["order_status"].value_counts()}"
+)
+
+payment_value_isna = (recon_merge_final['payment_value'].isna())
+order_with_no_payment = recon_merge_final[payment_value_isna]
+status_no_payment = order_with_no_payment['order_status']
+total_no_payment = order_with_no_payment[['price', 'freight_value']].sum(axis=1)
+print(f"Status do pedido sem pagamento: {status_no_payment}")
+print(f"Total do pedido do sem pagamento: {total_no_payment}")
+
+orders_with_no_items = recon_merge_final[
+    price_isna & (recon_merge_final['payment_value'] <= 0.01)
+]
+
+print(f"Status dos pedidos sem itens: \n{orders_with_no_items['order_status']}")
+
+print(f"Duplicatas em order_id e order_item_id em items: {items.duplicated(['order_id', 'order_item_id']).sum()}")
+
+print(f"Duplicatas em order_id e payment_sequential: {payments.duplicated(['order_id', 'payment_sequential']).sum()}")
+
+print(f"Registros de preço menor ou igual a zero: {(items['price'] <= 0).sum()}")
+
+print(f"Registros de frete menor que zero: {(items['freight_value'] < 0).sum()}")
+
+print(f"Registros de valor pago menor ou igual a zero: {(payments['payment_value'] <= 0).sum()}")
+
+print(f"Registros de parcelamentos igual a zero: {(payments['payment_installments'] == 0).sum()}")

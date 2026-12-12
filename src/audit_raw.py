@@ -1,7 +1,7 @@
 import pandas as pd
 
 
-def audit_basic_table(df, table_name, key_cols):
+def audit_basic_table(df, table_name, keys_to_check):
     print(f"\n--- AUDITORIA: {table_name} ---")
     print(f"Dimensões da tabela: {df.shape}")
     nulls = df.isna().sum()
@@ -10,7 +10,7 @@ def audit_basic_table(df, table_name, key_cols):
         print("Valores nulos: Nenhum")
     else:
         print(f"Valores nulos: \n{table_nulls}")
-    for col in key_cols: 
+    for col in keys_to_check: 
         duplicates = df.duplicated(col).sum()
         print(f"Duplicatas da {col}: {duplicates}")
 
@@ -181,3 +181,30 @@ print(f"Registros de frete menor que zero: {(items['freight_value'] < 0).sum()}"
 print(f"Registros de valor pago menor ou igual a zero: {(payments['payment_value'] <= 0).sum()}")
 
 print(f"Registros de parcelamentos igual a zero: {(payments['payment_installments'] == 0).sum()}")
+
+customers = pd.read_csv('data/olist_customers_dataset.csv')
+sellers = pd.read_csv('data/olist_sellers_dataset.csv')
+products = pd.read_csv('data/olist_products_dataset.csv')
+translation = pd.read_csv('data/product_category_name_translation.csv')
+
+audit_basic_table(customers, 'customers', ['customer_id', 'customer_unique_id'])
+audit_basic_table(sellers, 'sellers', ['seller_id'])
+audit_basic_table(products, 'products', ['product_id'])
+audit_basic_table(translation, 'translation', ['product_category_name'])
+
+orphans_customers = (~orders['customer_id'].isin(customers['customer_id'])).sum()
+orphans_sellers = (~items['seller_id'].isin(sellers['seller_id'])).sum()
+orphans_products = (~items['product_id'].isin(products['product_id'])).sum()
+valid_categories = products['product_category_name'].dropna()
+missing_mask = ~valid_categories.isin(translation['product_category_name'])
+untranslated_count = missing_mask.sum()
+rebuyers = (customers['customer_unique_id'].value_counts() > 1).sum()
+percentual_rebuyers = rebuyers / (customers['customer_unique_id']).nunique()
+
+print(f"Orfãos em customers: {orphans_customers}")
+print(f"Orfãos em sellers: {orphans_sellers}")
+print(f"Orfãos em products: {orphans_products}")
+print(f"Orfãos em translation com valores não nulos: {untranslated_count}")
+print(f"Categorias não traduzidas: \n{valid_categories[missing_mask].value_counts()}")
+print(f"Base absoluta de rebuyers: {rebuyers}")
+print(f"Taxa de compradores recorrentes: {percentual_rebuyers:.2%}")

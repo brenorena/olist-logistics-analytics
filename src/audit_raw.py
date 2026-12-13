@@ -1,4 +1,44 @@
+from pathlib import Path
+
 import pandas as pd
+
+ROOT_FOLDER = Path(__file__).resolve().parent.parent
+FOLDER_OLIST = ROOT_FOLDER / 'data'
+
+DATASET_FILES = {
+    'orders': 'olist_orders_dataset.csv',
+    'reviews': 'olist_order_reviews_dataset.csv',
+    'items': 'olist_order_items_dataset.csv',
+    'payments': 'olist_order_payments_dataset.csv',
+    'customers': 'olist_customers_dataset.csv',
+    'sellers': 'olist_sellers_dataset.csv',
+    'products': 'olist_products_dataset.csv',
+    'translation': 'product_category_name_translation.csv'
+}
+
+
+def load_tables(data_folder, files_map):
+    tables = {}
+    for table_name, file_name in files_map.items():
+        file_path = data_folder / file_name
+        if not file_path.exists():
+            raise FileNotFoundError(
+                f'Arquivo não encontrado: {file_path}. '
+                f'Coloque os CSVs na pasta de dados {data_folder} antes de executar.'
+            )
+        tables[table_name] = pd.read_csv(file_path)
+    return tables
+
+
+data = load_tables(FOLDER_OLIST, DATASET_FILES)
+orders = data['orders']
+reviews = data['reviews']
+items = data['items']
+payments = data['payments']
+customers = data['customers']
+sellers = data['sellers']
+products = data['products']
+translation = data['translation']
 
 
 def audit_basic_table(df, table_name, keys_to_check):
@@ -14,8 +54,6 @@ def audit_basic_table(df, table_name, keys_to_check):
         duplicates = df.duplicated(col).sum()
         print(f"Duplicatas da {col}: {duplicates}")
 
-
-orders = pd.read_csv("data/olist_orders_dataset.csv")
 print(f"Dimensões da Tabela  {orders.shape}")
 
 orders.info()
@@ -60,7 +98,6 @@ entregue_antes_de_postado = (
 print(f"Registros com data de entrega anterior à postagem: {entregue_antes_de_postado}")
 
 print("\n--- AUDITORIA: REVIEWS ---")
-reviews = pd.read_csv("data/olist_order_reviews_dataset.csv")
 
 print(f"Dimensões da tabela: {reviews.shape}")
 
@@ -71,7 +108,6 @@ print(f"Soma de DPCLT de review_id: {reviews.duplicated("review_id").sum()}")
 print(f"Soma de DPCLT de order_id: {reviews.duplicated("order_id").sum()}")
 
 print("\n--- AUDITORIA: ITEMS ---")
-items = pd.read_csv("data/olist_order_items_dataset.csv")
 
 print(f"Dimensões da tabela: \n{items.shape}")
 
@@ -80,7 +116,6 @@ items.info()
 print(f"Soma de DPCLT de order_id em items: \n{items.duplicated("order_id").sum()}")
 
 print("\n--- AUDITORIA: PAYMENTS ---")
-payments = pd.read_csv("data/olist_order_payments_dataset.csv")
 
 print(f"Dimensões da tabela: \n{payments.shape}")
 
@@ -182,10 +217,6 @@ print(f"Registros de valor pago menor ou igual a zero: {(payments['payment_value
 
 print(f"Registros de parcelamentos igual a zero: {(payments['payment_installments'] == 0).sum()}")
 
-customers = pd.read_csv('data/olist_customers_dataset.csv')
-sellers = pd.read_csv('data/olist_sellers_dataset.csv')
-products = pd.read_csv('data/olist_products_dataset.csv')
-translation = pd.read_csv('data/product_category_name_translation.csv')
 
 audit_basic_table(customers, 'customers', ['customer_id', 'customer_unique_id'])
 audit_basic_table(sellers, 'sellers', ['seller_id'])

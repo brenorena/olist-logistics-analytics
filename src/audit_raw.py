@@ -54,13 +54,11 @@ def audit_basic_table(df, table_name, keys_to_check):
         duplicates = df.duplicated(col).sum()
         print(f"Duplicatas da {col}: {duplicates}")
 
-print(f"Dimensões da Tabela  {orders.shape}")
 
-orders.info()
-
-print(f"Soma de NA  {orders.isna().sum()}")
-
-print(f"Soma de DPCLT order id  {orders.duplicated("order_id").sum()}")
+audit_basic_table(orders, 'orders', ['order_id', 'order_status'])
+audit_basic_table(reviews, 'reviews', ['review_id', 'order_id'])
+audit_basic_table(items, 'items', ['order_id'])
+audit_basic_table(payments, 'payments', ['order_id'])
 
 print(f"Cont. de Valores da Variável  {orders["order_status"].value_counts()}")
 
@@ -96,32 +94,6 @@ entregue_antes_de_postado = (
     orders["order_delivered_customer_date"] < orders["order_delivered_carrier_date"]
     ).sum()
 print(f"Registros com data de entrega anterior à postagem: {entregue_antes_de_postado}")
-
-print("\n--- AUDITORIA: REVIEWS ---")
-
-print(f"Dimensões da tabela: {reviews.shape}")
-
-reviews.info()
-
-print(f"Soma de DPCLT de review_id: {reviews.duplicated("review_id").sum()}")
-
-print(f"Soma de DPCLT de order_id: {reviews.duplicated("order_id").sum()}")
-
-print("\n--- AUDITORIA: ITEMS ---")
-
-print(f"Dimensões da tabela: \n{items.shape}")
-
-items.info()
-
-print(f"Soma de DPCLT de order_id em items: \n{items.duplicated("order_id").sum()}")
-
-print("\n--- AUDITORIA: PAYMENTS ---")
-
-print(f"Dimensões da tabela: \n{payments.shape}")
-
-payments.info()
-
-print(f"Soma de DPCLT de order_id em payments: \n{payments.duplicated("order_id").sum()}")
 
 print("\n--- AGREGAÇÃO, MERGE E RECONCILIAÇÃO FINANCEIRA ---")
 

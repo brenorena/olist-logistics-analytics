@@ -42,58 +42,67 @@ translation = data['translation']
 
 
 def audit_basic_table(df, table_name, keys_to_check):
-    print(f"\n--- AUDITORIA: {table_name} ---")
-    print(f"Dimensões da tabela: {df.shape}")
+    print(f'\n--- AUDITORIA: {table_name} ---')
+    print(f'Dimensões da tabela: {df.shape}')
     nulls = df.isna().sum()
     table_nulls = nulls[nulls > 0]
     if table_nulls.empty:
-        print("Valores nulos: Nenhum")
+        print('Valores nulos: Nenhum')
     else:
-        print(f"Valores nulos: \n{table_nulls}")
+        print(f'Valores nulos: \n{table_nulls}')
     for col in keys_to_check: 
         duplicates = df.duplicated(col).sum()
-        print(f"Duplicatas da {col}: {duplicates}")
+        print(f'Duplicatas da {col}: {duplicates}')
 
 
-audit_basic_table(orders, 'orders', ['order_id', 'order_status'])
+def audit_orders_chronology(order_table):
+    orders = order_table.copy()
+    print('\n--- AUDITORIA CRONOLÓGICA DE DATAS DOS PEDIDOS ---')
+    print(f"Valores de: {orders['order_status'].value_counts()}")
+
+    delivered_with_no_date = (
+        (orders['order_status'] == 'delivered')
+            & (orders['order_delivered_customer_date'].isna())).sum()
+    print(f'Pedidos delivered sem data de entrega: {delivered_with_no_date}')
+
+    not_delivered_with_date = (
+        (orders['order_status'] != 'delivered')
+            & (orders['order_delivered_customer_date'].notna())).sum()
+    print(f'Pedidos not delivered com data de entrega: {not_delivered_with_date}')
+
+    date_columns = [
+        'order_purchase_timestamp',
+        'order_approved_at',
+        'order_delivered_carrier_date',
+        'order_delivered_customer_date',
+        'order_estimated_delivery_date',
+    ]
+    for col in date_columns:    
+        nas_before = orders[col].isna().sum()
+        orders[col] = pd.to_datetime(orders[col], errors='coerce')
+        nas_after = orders[col].isna().sum()
+        assert nas_before == nas_after, f'Datas Corrompidas na coluna {col}'
+
+    delivered_before_purchase = (
+        orders['order_delivered_customer_date'] < orders['order_purchase_timestamp']
+        ).sum()
+    print(f'Registros com data de entrega anterior à compra: {delivered_before_purchase}')
+
+    delivered_before_posted = (
+        orders['order_delivered_customer_date'] < orders['order_delivered_carrier_date']
+        ).sum()
+    print(f'Registros com data de entrega anterior à postagem: {delivered_before_posted}')
+
+
+audit_basic_table(orders, 'orders', ['order_id'])
 audit_basic_table(reviews, 'reviews', ['review_id', 'order_id'])
 audit_basic_table(items, 'items', ['order_id'])
 audit_basic_table(payments, 'payments', ['order_id'])
-
-print(f"Cont. de Valores da Variável  {orders["order_status"].value_counts()}")
-
-entregues_sem_data = (
-    (orders["order_status"] == "delivered")
-        & (orders["order_delivered_customer_date"].isna())).sum()
-print(f"Pedidos delivered sem data de entrega: {entregues_sem_data}")
-
-nao_entregues_com_data = (
-    (orders["order_status"] != "delivered")
-        & (orders["order_delivered_customer_date"].notna())).sum()
-print(f"Pedidos not delivered com data de entrega: {nao_entregues_com_data}")
-
-colunas_data = [
-    "order_purchase_timestamp",
-    "order_approved_at",
-    "order_delivered_carrier_date",
-    "order_delivered_customer_date",
-    "order_estimated_delivery_date",
-]
-for col in colunas_data:    
-    nulos_antes = orders[col].isna().sum()
-    orders[col] = pd.to_datetime(orders[col], errors="coerce")
-    nulos_depois = orders[col].isna().sum()
-    assert nulos_antes == nulos_depois, f"Datas Corrompidas na coluna {col}"
-
-entregue_antes_da_compra = (
-    orders["order_delivered_customer_date"] < orders["order_purchase_timestamp"]
-    ).sum()
-print(f"Registros com data de entrega anterior à compra: {entregue_antes_da_compra}")
-
-entregue_antes_de_postado = (
-    orders["order_delivered_customer_date"] < orders["order_delivered_carrier_date"]
-    ).sum()
-print(f"Registros com data de entrega anterior à postagem: {entregue_antes_de_postado}")
+audit_basic_table(customers, 'customers', ['customer_id', 'customer_unique_id'])
+audit_basic_table(sellers, 'sellers', ['seller_id'])
+audit_basic_table(products, 'products', ['product_id'])
+audit_basic_table(translation, 'translation', ['product_category_name'])
+audit_orders_chronology(orders)
 
 print("\n--- AGREGAÇÃO, MERGE E RECONCILIAÇÃO FINANCEIRA ---")
 
@@ -188,12 +197,6 @@ print(f"Registros de frete menor que zero: {(items['freight_value'] < 0).sum()}"
 print(f"Registros de valor pago menor ou igual a zero: {(payments['payment_value'] <= 0).sum()}")
 
 print(f"Registros de parcelamentos igual a zero: {(payments['payment_installments'] == 0).sum()}")
-
-
-audit_basic_table(customers, 'customers', ['customer_id', 'customer_unique_id'])
-audit_basic_table(sellers, 'sellers', ['seller_id'])
-audit_basic_table(products, 'products', ['product_id'])
-audit_basic_table(translation, 'translation', ['product_category_name'])
 
 orphans_customers = (~orders['customer_id'].isin(customers['customer_id'])).sum()
 orphans_sellers = (~items['seller_id'].isin(sellers['seller_id'])).sum()

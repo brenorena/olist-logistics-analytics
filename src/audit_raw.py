@@ -47,7 +47,7 @@ def audit_basic_table(df, table_name, keys_to_check):
 def audit_orders_chronology(order_table):
     orders = order_table.copy()
     print('\n--- AUDITORIA CRONOLÓGICA DE DATAS DOS PEDIDOS ---')
-    print(f"Valores de: {orders['order_status'].value_counts()}")
+    print(f'Valores de: {orders["order_status"].value_counts()}')
 
     delivered_with_no_date = (
         (orders['order_status'] == 'delivered')
@@ -126,28 +126,12 @@ def audit_recon_finance(df_orders, df_items, df_payments):
     print(f'Soma de nulos da coluna price: {price_nulls}')
     print(f'Soma de nulos da coluna payment_value: {payment_nulls}')
 
-    recon_nas = recon_merge_final[
-        [
-            'price',
-            'freight_value',
-            'payment_value',
-        ]
-    ].fillna(0)
-
-    total_items = recon_nas[['price', 'freight_value']].sum(axis=1)
+    total_items = recon_merge_final['price'] + recon_merge_final['freight_value']
     recon_merge_final['diff_abs'] = (
-        total_items - recon_nas['payment_value']
+        total_items - recon_merge_final['payment_value']
     ).abs()
 
-    recon_order_divergence = (recon_merge_final['diff_abs'] > 0.01).sum()
-    print(f'Contagem de pedidos com divergência: {recon_order_divergence}')
-
-    price_notna = recon_merge_final['price'].notna()
-    payment_value_notna = recon_merge_final['payment_value'].notna()
-
-    real_divergence = recon_merge_final[
-        price_notna & payment_value_notna & (recon_merge_final['diff_abs'] > 0.01)
-    ]
+    real_divergence = recon_merge_final[recon_merge_final['diff_abs'] > 0.01]
     print(f'Divergência real isolada: {len(real_divergence)}')
 
     price_isna = recon_merge_final['price'].isna()
@@ -166,55 +150,38 @@ def audit_recon_finance(df_orders, df_items, df_payments):
     print(f'Status do pedido sem pagamento: {status_no_payment}')
     print(f'Total do pedido sem pagamento: {total_no_payment}')
 
-    orders_with_no_items = recon_merge_final[
-        price_isna & (recon_merge_final['payment_value'] <= 0.01)
-    ]
-
-    no_items_status = orders_with_no_items['order_status']
-    print(
-        'Status dos pedidos sem itens onde o pagamento <= 0.01: \n'
-        f'{no_items_status}'
-    )
-
 
 def audit_keys_and_numeric_domain(df_items, df_payments):
     print('\n--- AUDITORIA DE CHAVES COMPOSTAS E DOMÍNIO NUMÉRICO ---')
 
-    duplicated_pks_items = (
-        df_items
-        .duplicated(['order_id', 'order_item_id'])
-        .sum()
-    )
+    duplicated_pks_items = df_items.duplicated(['order_id', 'order_item_id']).sum()
     print(f'Duplicatas em order_id e order_item_id em items: {duplicated_pks_items}')
 
-    duplicated_pks_payments = (
-        df_payments
-        .duplicated(['order_id', 'payment_sequential'])
-        .sum()
-    )
+    duplicated_pks_payments = df_payments.duplicated(
+        ['order_id', 'payment_sequential']
+    ).sum()
     print(f'Duplicatas em order_id e payment_sequential: {duplicated_pks_payments}')
 
-    print(f"Registros de preço menor ou igual a zero: {(df_items['price'] <= 0).sum()}")
-    print(f"Registros de frete menores que zero: {(df_items['freight_value'] < 0).sum()}")
-
-    non_positive_payments = (
-        (df_payments['payment_value'] <= 0)
-        .sum()
+    print(f'Registros de preço menor ou igual a zero: {(df_items["price"] <= 0).sum()}')
+    print(
+        f'Registros de frete menores que zero: {(df_items["freight_value"] < 0).sum()}'
     )
+
+    non_positive_payments = (df_payments['payment_value'] <= 0).sum()
     print(f'Registros de valor pago menor ou igual a zero: {non_positive_payments}')
 
-    zero_values_installments = (
-        (df_payments['payment_installments'] == 0)
-        .sum()
-    )
+    zero_values_installments = (df_payments['payment_installments'] == 0).sum()
     print(f'Registros de parcelamentos iguais a zero: {zero_values_installments}')
 
 
 def audit_referential_integrity(
-        df_orders, df_customers, df_items, df_sellers, df_products, df_translation):
+    df_orders, df_customers, df_items, df_sellers, df_products, df_translation
+):
     print('\n--- AUDITORIA DE INTEGRIDADE REFERENCIAL ---')
 
-    orphans_customers = (~df_orders['customer_id'].isin(df_customers['customer_id'])).sum()
+    orphans_customers = (
+        ~df_orders['customer_id'].isin(df_customers['customer_id'])
+    ).sum()
     print(f'Órfãos em customers: {orphans_customers}')
 
     orphans_sellers = (~df_items['seller_id'].isin(df_sellers['seller_id'])).sum()

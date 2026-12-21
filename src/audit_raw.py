@@ -73,7 +73,37 @@ def audit_orders_chronology(order_table):
         orders[col] = pd.to_datetime(orders[col], errors='coerce')
         nas_after = orders[col].isna().sum()
         if nas_before != nas_after:
-            raise ValueError(f'Datas Corrompidas na coluna {col}')
+            raise ValueError(f'Datas corrompidas na coluna {col}')
+
+    min_datetime = orders['order_purchase_timestamp'].min()
+    print(f'Data mínima de tempo de compra: {min_datetime}')
+
+    max_datetime = orders['order_purchase_timestamp'].max()
+    print(f'Data máxima de tempo de compra: {max_datetime}')
+
+    approved_before_purchase = (
+        orders['order_approved_at'] < orders['order_purchase_timestamp']
+    ).sum()
+    print(
+        'Registros de pedidos aprovados antes da '
+        f'compra feita pelo cliente: {approved_before_purchase}'
+    )
+
+    posted_before_approved = (
+        orders['order_delivered_carrier_date'] < orders['order_approved_at']
+    ).sum()
+    print(
+        'Registros de pedidos postados pelo vendedor à transportadora '
+        f'antes da compra ser aprovada: {posted_before_approved}'
+    )
+
+    estimated_date_before_purchase = (
+        orders['order_estimated_delivery_date'] < orders['order_purchase_timestamp']
+    ).sum()
+    print(
+        'Registros de data estimada antes da '
+        f'compra feita pelo cliente: {estimated_date_before_purchase}'
+    )
 
     delivered_before_purchase = (
         orders['order_delivered_customer_date'] < orders['order_purchase_timestamp']
@@ -210,7 +240,7 @@ def main():
     products = data['products']
     translation = data['translation']
 
-    audit_basic_table(orders, 'orders', ['order_id'])
+    audit_basic_table(orders, 'orders', ['order_id', 'customer_id'])
     audit_basic_table(reviews, 'reviews', ['review_id', 'order_id'])
     audit_basic_table(items, 'items', ['order_id'])
     audit_basic_table(payments, 'payments', ['order_id'])

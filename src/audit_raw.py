@@ -199,15 +199,6 @@ def audit_referential_integrity(
     print(f'Órfãos em translation com valores não nulos: {untranslated_count}')
 
 
-def audit_repurchase_rate(df_customers):
-    print('\n--- TAXA DE RECOMPRADORES ---')
-
-    rebuyers = (df_customers['customer_unique_id'].value_counts() > 1).sum()
-    percentage_rebuyers = rebuyers / df_customers['customer_unique_id'].nunique()
-    print(f'Base absoluta de rebuyers: {rebuyers}')
-    print(f'Taxa de compradores recorrentes: {percentage_rebuyers:.2%}')
-
-
 def main():
     data = load_tables(FOLDER_OLIST, DATASET_FILES)
     orders = data['orders']
@@ -233,7 +224,6 @@ def main():
     audit_referential_integrity(
         orders, customers, items, sellers, products, translation
     )
-    audit_repurchase_rate(customers)
 
 
 if __name__ == '__main__':

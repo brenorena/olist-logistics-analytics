@@ -47,19 +47,20 @@ def audit_basic_table(df, table_name, keys_to_check):
 def audit_orders_chronology(order_table):
     orders = order_table.copy()
     print('\n--- AUDITORIA CRONOLÓGICA DE DATAS DOS PEDIDOS ---')
+
     print(f'Valores de: {orders["order_status"].value_counts()}')
 
     delivered_with_no_date = (
         (orders['order_status'] == 'delivered')
         & (orders['order_delivered_customer_date'].isna())
     ).sum()
-    print(f'Pedidos delivered sem data de entrega: {delivered_with_no_date}')
+    print(f'Pedidos entregues sem data de entrega: {delivered_with_no_date}')
 
     not_delivered_with_date = (
         (orders['order_status'] != 'delivered')
         & (orders['order_delivered_customer_date'].notna())
     ).sum()
-    print(f'Pedidos not delivered com data de entrega: {not_delivered_with_date}')
+    print(f'Pedidos não entregues com data de entrega: {not_delivered_with_date}')
 
     date_columns = [
         'order_purchase_timestamp',
@@ -229,6 +230,67 @@ def audit_referential_integrity(
     print(f'Órfãos em translation com valores não nulos: {untranslated_count}')
 
 
+def audit_reviews(df_reviews, df_orders):
+    reviews = df_reviews.copy()
+    print('\n--- AUDITORIA DE DOMÍNIO E INTEGRIDADE EM REVIEWS ---')
+
+    valid_scores = [1, 2, 3, 4, 5]
+    invalid_scores = (~reviews['review_score'].isin(valid_scores)).sum()
+    print(f'Domínio numérico de avaliações dos pedidos: {invalid_scores}')
+
+    orphans_orders = (~reviews['order_id'].isin(df_orders['order_id'])).sum()
+    print(f'Órfãos em reviews: {orphans_orders}')
+
+    delivered_orders = df_orders[df_orders['order_status'] == 'delivered']
+    no_reviews_mask = ~delivered_orders['order_id'].isin(reviews['order_id'])
+    total_delivered = len(delivered_orders)
+    orders_with_no_reviews = no_reviews_mask.sum()
+    pct_with_no_reviews = (orders_with_no_reviews / total_delivered) * 100
+
+    print(f'Total de pedidos entregues: {len(delivered_orders)}')
+    print(f'Pedidos entregues sem avaliações: {orders_with_no_reviews} '
+          f'({pct_with_no_reviews:.2f}%)'
+    )
+
+    reviews_summary = reviews.groupby('order_id').agg(
+        qtd_lines=('review_score', 'size'),
+        qtd_unique_scores=('review_score', 'nunique')
+    )
+    duplicates = reviews_summary[reviews_summary['qtd_lines'] > 1]
+    divergent = duplicates[duplicates['qtd_unique_scores'] > 1]
+
+    print(f'Pedidos com order_id duplicados em reviews: {len(duplicates)}')
+    print(f'Duplicados com review_score divergentes: {len(divergent)}')
+
+    orders_by_scores = reviews.groupby('review_id')['order_id'].nunique()
+    multiple_orders_reviews = orders_by_scores[orders_by_scores > 1]
+
+    print(
+        'review_id ligados a múltiplos pedidos: '
+        f'{len(multiple_orders_reviews)}'
+    )
+
+    date_cols = ['review_creation_date', 'review_answer_timestamp']
+    for col in date_cols:
+        nulls_before = reviews[col].isna().sum()
+        reviews[col] = pd.to_datetime(reviews[col], errors='coerce')
+        parse_errors = reviews[col].isna().sum() - nulls_before
+        if parse_errors > 0:
+            raise ValueError(f'Datas corrompidas na coluna {col}')
+        print(
+            f'{col} -> min: {reviews[col].min()} | max: {reviews[col].max()} '
+            f'| falhas parse: {parse_errors}'
+        )
+
+    answer_before_creation = (
+        reviews['review_answer_timestamp'] < reviews['review_creation_date']
+    ).sum()
+    print(
+        'Respostas registradas antes da criação da review: '
+        f'{answer_before_creation}'
+    )
+
+
 def main():
     data = load_tables(FOLDER_OLIST, DATASET_FILES)
     orders = data['orders']
@@ -254,7 +316,7 @@ def main():
     audit_referential_integrity(
         orders, customers, items, sellers, products, translation
     )
-
+    audit_reviews(reviews, orders)
 
 if __name__ == '__main__':
     main()

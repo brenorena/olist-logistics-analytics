@@ -16,6 +16,12 @@ DATASET_FILES = {
     'translation': 'product_category_name_translation.csv',
 }
 
+VALID_BR_STATES = frozenset({
+    'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES','GO', 'MA','MT', 'MS', 'MG', 'PA',
+    'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+})
+assert len(VALID_BR_STATES) == 27, 'O conjunto de UFs deve conter 27 siglas.'
+
 
 def load_tables(data_folder, files_map):
     tables = {}
@@ -248,13 +254,14 @@ def audit_reviews(df_reviews, df_orders):
     pct_with_no_reviews = (orders_with_no_reviews / total_delivered) * 100
 
     print(f'Total de pedidos entregues: {len(delivered_orders)}')
-    print(f'Pedidos entregues sem avaliações: {orders_with_no_reviews} '
-          f'({pct_with_no_reviews:.2f}%)'
+    print(
+        f'Pedidos entregues sem avaliações: {orders_with_no_reviews} '
+        f'({pct_with_no_reviews:.2f}%)'
     )
 
     reviews_summary = reviews.groupby('order_id').agg(
         qtd_lines=('review_score', 'size'),
-        qtd_unique_scores=('review_score', 'nunique')
+        qtd_unique_scores=('review_score', 'nunique'),
     )
     duplicates = reviews_summary[reviews_summary['qtd_lines'] > 1]
     divergent = duplicates[duplicates['qtd_unique_scores'] > 1]
@@ -265,10 +272,7 @@ def audit_reviews(df_reviews, df_orders):
     orders_by_scores = reviews.groupby('review_id')['order_id'].nunique()
     multiple_orders_reviews = orders_by_scores[orders_by_scores > 1]
 
-    print(
-        'review_id ligados a múltiplos pedidos: '
-        f'{len(multiple_orders_reviews)}'
-    )
+    print(f'review_id ligados a múltiplos pedidos: {len(multiple_orders_reviews)}')
 
     date_cols = ['review_creation_date', 'review_answer_timestamp']
     for col in date_cols:
@@ -285,10 +289,7 @@ def audit_reviews(df_reviews, df_orders):
     answer_before_creation = (
         reviews['review_answer_timestamp'] < reviews['review_creation_date']
     ).sum()
-    print(
-        'Respostas registradas antes da criação da review: '
-        f'{answer_before_creation}'
-    )
+    print(f'Respostas registradas antes da criação da review: {answer_before_creation}')
 
 
 def main():
@@ -317,6 +318,7 @@ def main():
         orders, customers, items, sellers, products, translation
     )
     audit_reviews(reviews, orders)
+
 
 if __name__ == '__main__':
     main()

@@ -16,10 +16,37 @@ DATASET_FILES = {
     'translation': 'product_category_name_translation.csv',
 }
 
-VALID_BR_STATES = frozenset({
-    'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES','GO', 'MA','MT', 'MS', 'MG', 'PA',
-    'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
-})
+VALID_BR_STATES = frozenset(
+    {
+        'AC',
+        'AL',
+        'AP',
+        'AM',
+        'BA',
+        'CE',
+        'DF',
+        'ES',
+        'GO',
+        'MA',
+        'MT',
+        'MS',
+        'MG',
+        'PA',
+        'PB',
+        'PR',
+        'PE',
+        'PI',
+        'RJ',
+        'RN',
+        'RS',
+        'RO',
+        'RR',
+        'SC',
+        'SP',
+        'SE',
+        'TO',
+    }
+)
 assert len(VALID_BR_STATES) == 27, 'O conjunto de UFs deve conter 27 siglas.'
 
 
@@ -292,6 +319,48 @@ def audit_reviews(df_reviews, df_orders):
     print(f'Respostas registradas antes da criação da review: {answer_before_creation}')
 
 
+def audit_items_granularity(df_items, df_products):
+    print('\n--- AUDITORIA DE DATAS E GRANULARIDADE DE ITEMS ---')
+    items = df_items.copy()
+    orders_multi_sellers = items.groupby('order_id')['seller_id'].nunique(dropna=False)
+    orders_with_multiple_sellers = orders_multi_sellers[orders_multi_sellers > 1]
+    print(f'Pedidos com múltiplos vendedores: {len(orders_with_multiple_sellers)}')
+
+    merge_items_products = pd.merge(
+        items, df_products, on='product_id', how='left', validate='m:1'
+    )
+    orders_with_multiple_categories = merge_items_products.groupby('order_id')[
+        'product_category_name'
+    ].nunique(dropna=False)
+    multiples_categories = orders_with_multiple_categories[
+        orders_with_multiple_categories > 1
+    ]
+    print(f'Pedidos multi-categoria distintos: {len(multiples_categories)}')
+
+    date_col = 'shipping_limit_date'
+
+    nulls_before = items[date_col].isna().sum()
+    items[date_col] = pd.to_datetime(items[date_col], errors='coerce')
+    parse_errors = items[date_col].isna().sum() - nulls_before
+    if parse_errors > 0:
+        raise ValueError(f'Datas Corrompidas na coluna{date_col}')
+    print(
+        f'{date_col} -> min: {items[date_col].min()} | max: {items[date_col].max()} '
+        f'| falhas parse: {parse_errors}'
+    )
+
+
+def audit_domain_states(df_customers, df_sellers):
+    print('\n--- AUDITORIA DE DOMÍNIOS EM UFS ---')
+
+    invalid_customers_states = (
+        ~df_customers['customer_state'].isin(VALID_BR_STATES)
+    ).sum()
+    print(f'Domínio categórico de UFs em customer_state: {invalid_customers_states}')
+    invalid_sellers_states = (~df_sellers['seller_state'].isin(VALID_BR_STATES)).sum()
+    print(f'Domínio categórico de UFs em seller_state: {invalid_sellers_states}')
+
+
 def main():
     data = load_tables(FOLDER_OLIST, DATASET_FILES)
     orders = data['orders']
@@ -318,6 +387,8 @@ def main():
         orders, customers, items, sellers, products, translation
     )
     audit_reviews(reviews, orders)
+    audit_items_granularity(items, products)
+    audit_domain_states(customers, sellers)
 
 
 if __name__ == '__main__':

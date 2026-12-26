@@ -269,7 +269,7 @@ def audit_reviews(df_reviews, df_orders):
 
     valid_scores = [1, 2, 3, 4, 5]
     invalid_scores = (~reviews['review_score'].isin(valid_scores)).sum()
-    print(f'Domínio numérico de avaliações dos pedidos: {invalid_scores}')
+    print(f'Avaliações com review_score inválido (fora de 1 a 5): {invalid_scores}')
 
     orphans_orders = (~reviews['order_id'].isin(df_orders['order_id'])).sum()
     print(f'Órfãos em reviews: {orphans_orders}')
@@ -296,8 +296,8 @@ def audit_reviews(df_reviews, df_orders):
     print(f'Pedidos com order_id duplicados em reviews: {len(duplicates)}')
     print(f'Duplicados com review_score divergentes: {len(divergent)}')
 
-    orders_by_scores = reviews.groupby('review_id')['order_id'].nunique()
-    multiple_orders_reviews = orders_by_scores[orders_by_scores > 1]
+    orders_by_review_id = reviews.groupby('review_id')['order_id'].nunique()
+    multiple_orders_reviews = orders_by_review_id[orders_by_review_id > 1]
 
     print(f'review_id ligados a múltiplos pedidos: {len(multiple_orders_reviews)}')
 
@@ -343,7 +343,7 @@ def audit_items_granularity(df_items, df_products):
     items[date_col] = pd.to_datetime(items[date_col], errors='coerce')
     parse_errors = items[date_col].isna().sum() - nulls_before
     if parse_errors > 0:
-        raise ValueError(f'Datas Corrompidas na coluna{date_col}')
+        raise ValueError(f'Datas Corrompidas na coluna {date_col}')
     print(
         f'{date_col} -> min: {items[date_col].min()} | max: {items[date_col].max()} '
         f'| falhas parse: {parse_errors}'
@@ -356,9 +356,9 @@ def audit_domain_states(df_customers, df_sellers):
     invalid_customers_states = (
         ~df_customers['customer_state'].isin(VALID_BR_STATES)
     ).sum()
-    print(f'Domínio categórico de UFs em customer_state: {invalid_customers_states}')
+    print(f'UFs inválidas em customer_state: {invalid_customers_states}')
     invalid_sellers_states = (~df_sellers['seller_state'].isin(VALID_BR_STATES)).sum()
-    print(f'Domínio categórico de UFs em seller_state: {invalid_sellers_states}')
+    print(f'UFs inválidas em seller_state: {invalid_sellers_states}')
 
 
 def main():
